@@ -20,3 +20,6 @@ jobs:
 
       - name: Test the README check
         run: python3 -I readme-check/tests/test_check_readme_code.py
+
+      - name: Test the site check
+        run: python3 -I readme-check/tests/test_check_site.py
