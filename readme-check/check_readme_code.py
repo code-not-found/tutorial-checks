@@ -1,7 +1,8 @@
 """Check that the code and the versions shown in the tutorial READMEs match the source code.
 
-Every java, xml, yaml (or yml), json, properties, html, xhtml, css, sql and proto code block in a
-tutorial README.md must be the content (or an excerpt) of a file in the same tutorial folder.
+Every java, xml, yaml (or yml), json, properties, html, xhtml, css, sql, proto and graphql code
+block in a tutorial README.md must be the content (or an excerpt) of a file in the same tutorial
+folder.
 Indentation is ignored, so an excerpt may be un-indented. Put <!-- readme-check: skip --> on
 the line before a block that is an illustration rather than a copy of the code.
 
@@ -43,10 +44,11 @@ import time
 import urllib.request
 
 CHECKED_LANGUAGES = {"java", "xml", "yaml", "yml", "json", "properties", "html", "xhtml", "css",
-                     "sql", "proto"}
+                     "sql", "proto", "graphql"}
 UNCHECKED_LANGUAGES = {"text", "bash", "shell", "mermaid"}
 SOURCE_SUFFIXES = {".java", ".xml", ".wsdl", ".xsd", ".yml", ".yaml", ".json", ".avsc",
-                   ".properties", ".xhtml", ".html", ".css", ".sql", ".proto"}
+                   ".properties", ".xhtml", ".html", ".css", ".sql", ".proto",
+                   ".graphql", ".graphqls"}
 SKIP_MARKER = "<!-- readme-check: skip -->"
 TOOL_PROPERTIES = {
     "Apache Avro": "avro.version",
@@ -80,12 +82,14 @@ BOOT_BOM_PROPERTIES = {
     "Apache ActiveMQ": "activemq.version",
     "Apache Artemis": "artemis.version",
     "Apache Tomcat": "tomcat.version",
+    "GraphQL Java": "graphql-java.version",
     "gRPC Java": "grpc-java.version",
     "H2 Database": "h2.version",
     "Jackson": "jackson-bom.version",
     "Protocol Buffers": "protobuf-java.version",
     "Selenium": "selenium.version",
     "Spring Batch": "spring-batch.version",
+    "Spring for GraphQL": "spring-graphql.version",
     "Spring gRPC": "spring-grpc.version",
     "Spring Integration": "spring-integration.version",
     "Spring Kafka": "spring-kafka.version",
@@ -106,10 +110,7 @@ BOOT_MANAGED_TOOL = re.compile(r"^[*-] (.+?) \d+(?:\.\d+)*\b.*" + re.escape(BOOT
                                re.MULTILINE)
 INITIALIZR_BOOT_VERSION = re.compile(r"start\.spring\.io/[^)\s]*platformVersion=([\d.]+)")
 MASKED_USER = "CodeNotFound"
-LOCAL_USERS = [
-    re.compile(r"with PID \d+ \(.*?started by (.+?) in "),
-    re.compile(r"\b[A-Za-z]:[\\/]Users[\\/]([^\\/\s<>]+)"),
-]
+WINDOWS_USER = re.compile(r"\b[A-Za-z]:[\\/]Users[\\/]([^\\/\s<>]+)")
 
 
 def lines(text):
@@ -256,14 +257,21 @@ def check_versions(folder):
     return problems
 
 
+def local_users(line):
+    """The user names a line shows: in the "Starting ..." log line of Spring Boot, "... with PID 5
+    (D:\\demo started by jane in D:\\demo)", and in Windows paths."""
+    before, _, after = line.partition("started by ")
+    user, complete, _ = after.partition(" in ")
+    return ([user] if complete and "with PID " in before else []) + WINDOWS_USER.findall(line)
+
+
 def check_local_users(folder):
     """The name itself is not printed: the build log is public."""
     readme = (folder / "README.md").read_text(encoding="utf-8")
     return [
         f"{folder.name}/README.md:{number}: shows a local user name, replace it by {MASKED_USER}"
         for number, line in enumerate(readme.splitlines(), 1)
-        if any(match.group(1) != MASKED_USER
-               for pattern in LOCAL_USERS for match in pattern.finditer(line))
+        if any(user != MASKED_USER for user in local_users(line))
     ]
 
 
