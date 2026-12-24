@@ -1,5 +1,5 @@
 name: README check
-description: Checks that the code and the versions shown in the tutorial READMEs match the source code
+description: Checks that the code and the versions shown in the tutorial READMEs match the source code, and that codenotfound.com can publish them
 
 # Check out the repository first: the script checks the tutorials in the working directory.
 runs:
@@ -8,3 +8,11 @@ runs:
     - name: Check the code blocks in the tutorial READMEs
       shell: bash
       run: python3 "$GITHUB_ACTION_PATH/check_readme_code.py"
+
+    # Also when the step above failed, to show all problems at once
+    - name: Check that codenotfound.com can publish the tutorials
+      if: ${{ !cancelled() }}
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: python3 "$GITHUB_ACTION_PATH/check_site.py"
