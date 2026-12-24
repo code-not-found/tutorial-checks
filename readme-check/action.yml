@@ -1,0 +1,10 @@
+name: README check
+description: Checks that the code and the versions shown in the tutorial READMEs match the source code
+
+# Check out the repository first: the script checks the tutorials in the working directory.
+runs:
+  using: composite
+  steps:
+    - name: Check the code blocks in the tutorial READMEs
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/check_readme_code.py"

@@ -1,0 +1,22 @@
+name: Test
+
+# The tutorial repos use the checks from main, so a change that is merged here reaches all of
+# them at once.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test the checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the README check
+        run: python3 -I readme-check/tests/test_check_readme_code.py
