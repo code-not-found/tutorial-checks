@@ -36,9 +36,19 @@ public class Greeter {
 YAML = """app:
   greeting: Hello
 """
+GRAPHQL_SCHEMA = """type Query {
+  greeting(id: ID!): String
+}
+"""
+GRAPHQL_QUERY = """query greeting($id: ID!) {
+  greeting(id: $id)
+}
+"""
 # the part of spring-boot-dependencies-4.2.1.pom the check reads, in a fake ~/.m2: no download
 BOOT_BOM = """<project>
   <properties>
+    <graphql-java.version>26.2</graphql-java.version>
+    <spring-graphql.version>2.1.1</spring-graphql.version>
     <spring-kafka.version>4.2.1</spring-kafka.version>
     <spring-ws.version>5.1.0</spring-ws.version>
   </properties>
@@ -57,6 +67,8 @@ def run(readme):
         (tutorial / "pom.xml").write_text(POM, encoding="utf-8")
         (tutorial / "Greeter.java").write_text(JAVA, encoding="utf-8")
         (tutorial / "application.yml").write_text(YAML, encoding="utf-8")
+        (tutorial / "schema.graphqls").write_text(GRAPHQL_SCHEMA, encoding="utf-8")
+        (tutorial / "greeting.graphql").write_text(GRAPHQL_QUERY, encoding="utf-8")
         (tutorial / "README.md").write_text(textwrap.dedent(readme), encoding="utf-8")
         home = pathlib.Path(root, "home")
         bom = (home / ".m2" / "repository" / "org" / "springframework" / "boot"
@@ -185,16 +197,50 @@ class CheckReadmeCodeTest(unittest.TestCase):
         self.assertIn("README.md:3: Spring AI is managed by Spring Boot, but not in "
                       "BOOT_BOM_PROPERTIES", output)
 
+    def test_graphql_schemas_queries_and_versions_are_checked(self):
+        code, output = run("""\
+            * Spring for GraphQL 2.1 (managed by Spring Boot)
+            * GraphQL Java 26.2 (managed by Spring Boot)
+
+            ```graphql
+            type Query {
+              greeting(id: ID!): String
+            }
+            ```
+
+            ```graphql
+            query greeting($id: ID!) {
+              greeting(id: $id)
+            }
+            ```
+            """)
+        self.assertEqual(0, code, output)
+
+        code, output = run("""\
+            * Spring for GraphQL 2.0 (managed by Spring Boot)
+
+            ```graphql
+            type Mutation {
+            ```
+            """)
+        self.assertEqual(1, code)
+        self.assertIn("README.md:1: shows Spring for GraphQL 2.0, but the BOM of Spring Boot 4.2.1 "
+                      "uses 2.1.1", output)
+        self.assertIn("README.md:3: graphql block starting with 'type Mutation {' does not match",
+                      output)
+
     def test_a_local_user_name_fails_and_is_not_printed(self):
         code, output = run(r"""
             ```text
             Starting Demo with PID 5 (D:\repos\demo started by Jane Doe in D:\repos\demo)
             JAVA_HOME : C:\Users\jane\jdk-25
+            Starting DemoTests with PID 5 (started by jane in D:\repos\demo)
             ```
             """)
         self.assertEqual(1, code)
         self.assertIn("README.md:3: shows a local user name, replace it by CodeNotFound", output)
         self.assertIn("README.md:4: shows a local user name, replace it by CodeNotFound", output)
+        self.assertIn("README.md:5: shows a local user name, replace it by CodeNotFound", output)
         self.assertNotIn("jane", output.lower())
 
     def test_the_masked_user_name_passes(self):
