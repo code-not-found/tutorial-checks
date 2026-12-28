@@ -1,5 +1,7 @@
 """Check that the code and the versions shown in the tutorial READMEs match the source code.
 
+Every folder with a README.md in the root of the repo is a tutorial, with or without a pom.xml.
+
 Every java, xml, yaml (or yml), json, properties, html, xhtml, css, sql, proto and graphql code
 block in a tutorial README.md must be the content (or an excerpt) of a file in the same tutorial
 folder.
@@ -21,7 +23,7 @@ are checked:
 * the tools in TOOL_PROPERTIES: the pom.xml property named there, e.g. joinfaces.version
 
 Only the tools a README lists are checked, so a plain Java tutorial without Spring Boot simply
-leaves "* Spring Boot" out of its list.
+leaves "* Spring Boot" out of its list. A tool that isn't named here, such as Istio, is not checked.
 
 A version that is managed by a BOM is not in the pom.xml. Write it with "(managed by ...)",
 e.g. "* gRPC Java 1.84 (managed by Spring Boot)" or "* PrimeFaces 16.0 (managed by JoinFaces)".
@@ -277,7 +279,7 @@ def check_local_users(folder):
 
 def main():
     root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
-    tutorials = sorted(p.parent for p in root.glob("*/README.md") if (p.parent / "pom.xml").exists())
+    tutorials = sorted(readme.parent for readme in root.glob("*/README.md"))
     problems = [problem for folder in tutorials for problem in check_tutorial(folder)]
     version_problems = [problem for folder in tutorials for problem in check_versions(folder)]
     user_problems = [problem for folder in tutorials for problem in check_local_users(folder)]

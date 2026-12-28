@@ -56,15 +56,17 @@ BOOT_BOM = """<project>
 """
 
 
-def run(readme):
+def run(readme, maven=True):
     """Exit code and output of the check on one tutorial with the given README."""
     with tempfile.TemporaryDirectory() as root:
         tutorial = pathlib.Path(root, "demo-hello-world")
-        (tutorial / ".mvn" / "wrapper").mkdir(parents=True)
-        (tutorial / ".mvn" / "wrapper" / "maven-wrapper.properties").write_text(
-            "distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/"
-            "3.10.3/apache-maven-3.10.3-bin.zip\n", encoding="utf-8")
-        (tutorial / "pom.xml").write_text(POM, encoding="utf-8")
+        tutorial.mkdir()
+        if maven:
+            (tutorial / ".mvn" / "wrapper").mkdir(parents=True)
+            (tutorial / ".mvn" / "wrapper" / "maven-wrapper.properties").write_text(
+                "distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/"
+                "3.10.3/apache-maven-3.10.3-bin.zip\n", encoding="utf-8")
+            (tutorial / "pom.xml").write_text(POM, encoding="utf-8")
         (tutorial / "Greeter.java").write_text(JAVA, encoding="utf-8")
         (tutorial / "application.yml").write_text(YAML, encoding="utf-8")
         (tutorial / "schema.graphqls").write_text(GRAPHQL_SCHEMA, encoding="utf-8")
@@ -147,6 +149,30 @@ class CheckReadmeCodeTest(unittest.TestCase):
         self.assertIn("README.md:1: java block starting with 'return \"Bye \" + name;' does not "
                       "match any file", output)
         self.assertIn("README.md:5: yaml block starting with 'app:' does not match", output)
+
+    def test_a_tutorial_without_maven_is_checked(self):
+        code, output = run("""\
+            * Istio 1.32
+
+            ```yaml
+            app:
+              greeting: Hello
+            ```
+            """, maven=False)
+        self.assertEqual(0, code, output)
+        self.assertIn("Checked 1 tutorials", output)
+
+        code, output = run("""\
+            * Java 25
+
+            ```yaml
+            app:
+              greeting: Bye
+            ```
+            """, maven=False)
+        self.assertEqual(1, code)
+        self.assertIn("README.md:1: shows Java 25, but demo-hello-world/ uses no version", output)
+        self.assertIn("README.md:3: yaml block starting with 'app:' does not match", output)
 
     def test_block_without_a_known_language_fails(self):
         code, output = run("""\
